@@ -1,5 +1,5 @@
 # StockPilot
-An admin-only catalog, stock ledger and historical sales dashboard for a single brand. Python 3.13, FastAPI, SQLite, openpyxl, MCP Python SDK and browser JavaScript. Runs locally without a model key.
+An admin-only catalog, stock ledger and historical sales dashboard for a single brand. Python 3.13, FastAPI, PostgreSQL or SQLite, openpyxl, MCP Python SDK and browser JavaScript. Runs locally without a model key.
 
 ## Start
 On Windows with Python installed, double-click start.cmd. On first run it creates a virtual environment, installs dependencies and seeds a demo store. Open http://127.0.0.1:8000 in your browser. See the newly generated private .env for your login. Never publish it. Use **admin**, **manager** or **analyst** as the username with the corresponding password. Copy READER_KEY into Connections to try the agent interface.
@@ -39,7 +39,7 @@ On Linux/macOS use .venv/bin/python instead. Initialize an empty database only o
 4. The sample contains six product names and reference prices from [Nike India](https://www.nike.com/in/men). SKUs, categories, quantities and sales are illustrative. No affiliation. Sales are generated over the 180 days ending on initialization day.
 
 ## Deployment
-Public URLs are pending. Build the Dockerfile, attach a persistent writable volume at /data, configure all five private credentials from .env.example as separate random secrets and set PUBLIC_HOST to the bare deployment hostname without a scheme or slash. Set PORT if needed. Use one replica and one worker. Put behind HTTPS, restrict accepted hosts to the deployed domain and rate-limit login and uploads at the proxy. Forward Authorization and preserve /mcp/. Run the smoke checks above before submitting. The container generates sample data on first boot only.
+Public URLs are pending. Follow the [Render and Neon deployment guide](docs/deployment.md). The Blueprint generates five credentials and detects the Render hostname. Set DATABASE_URL to your private Neon connection string. For a custom domain set PUBLIC_HOST. For local SQLite leave DATABASE_URL empty. Use one replica and one worker. Put behind HTTPS, restrict accepted hosts to the deployed domain and rate-limit login and uploads at the proxy. Forward Authorization and preserve /mcp/. Run the smoke checks above before submitting. The container generates sample data on first boot only.
 
 | Service | Public address to fill in after deployment |
 |---|---|

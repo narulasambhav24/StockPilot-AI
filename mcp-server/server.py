@@ -4,7 +4,7 @@ from backend.core import read,change
 import os
 agent_context=ContextVar('actor')
 from mcp.server.transport_security import TransportSecuritySettings
-domain=os.getenv('PUBLIC_HOST')
+domain=os.getenv('PUBLIC_HOST') or os.getenv('RENDER_EXTERNAL_HOSTNAME')
 security=TransportSecuritySettings(enable_dns_rebinding_protection=True,
     allowed_hosts=['127.0.0.1:*','localhost:*']+([domain] if domain else []),
     allowed_origins=['http://127.0.0.1:*','http://localhost:*']+(['https://'+domain] if domain else []))
@@ -24,5 +24,3 @@ def get_sales_report(days:int=30)->dict:
 def update_stock(sku:str,stock:int)->dict:
     """Set absolute stock. Requires operator permission."""
     return change(agent_context.get(),'stock',sku,value=stock)
-
-

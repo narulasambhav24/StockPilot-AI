@@ -7,6 +7,7 @@ from backend.app import app
 class TestStore(unittest.TestCase):
  def test_flow(self):
     with tempfile.TemporaryDirectory() as d:
+        core.DATABASE_URL=os.getenv("TEST_DATABASE_URL")
         core.DB=str(Path(d)/'test.db')
         core.setup('https://example.org',core.ROOT/'sample-data/catalog.csv',demo=True)
         os.environ.update(ADMIN_PASSWORD='test',READER_KEY='read',OPERATOR_KEY='write',ANALYST_PASSWORD='demo')

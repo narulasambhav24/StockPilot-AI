@@ -13,8 +13,23 @@ DB=os.getenv('DB_PATH',str(ROOT/'store.db'))
 def check(ok,msg='Invalid input',code=400):
     if not ok: raise HTTPException(code,msg)
 
+DATABASE_URL=os.getenv('DATABASE_URL')
+
+class Postgres:
+    def __init__(self,connection):
+        self.connection=connection
+
+    def execute(self,sql,params=()):
+        return self.connection.execute(sql.replace('?', '%s'),params)
+
 @contextmanager
 def db():
+    if DATABASE_URL:
+        import psycopg
+        from psycopg.rows import dict_row
+        with psycopg.connect(DATABASE_URL,row_factory=dict_row,connect_timeout=15,prepare_threshold=None) as conn:
+            yield Postgres(conn)
+        return
     c=sqlite3.connect(DB,timeout=10)
     c.row_factory=sqlite3.Row
     c.execute('pragma foreign_keys=on')
@@ -74,17 +89,34 @@ def setup(url,catalog,sales=None,demo=False):
     from urllib.parse import urlparse
     check(urlparse(url).scheme=='https' and urlparse(url).hostname,'Use HTTPS brand URL')
     with db() as c:
-        c.executescript('BEGIN;\n'+(ROOT/'backend/schema.sql').read_text())
+        if DATABASE_URL:
+            c.execute('SELECT pg_advisory_xact_lock(7319082)')
+            if c.execute("SELECT to_regclass('brand') AS existing").fetchone()['existing']:
+                if demo: return
+                raise RuntimeError('Choose an empty database for brand setup')
+            for sql in (ROOT/'backend/postgres.sql').read_text().split(';'):
+                if sql.strip(): c.execute(sql)
+        else:
+            c.executescript('BEGIN;\n'+(ROOT/'backend/schema.sql').read_text())
         c.execute('insert into brand values(?)',(url,))
         import_rows(c,'inventory',parse(catalog.read_bytes(),catalog.name))
-        check(c.execute('select count(*) from products').fetchone()[0])
+        check(c.execute('select count(*) AS total from products').fetchone()['total'])
         if sales: import_rows(c,'sales',parse(sales.read_bytes(),sales.name))
         if demo:
+            demo_rows=[]
             rng=random.Random(7)
             for i in range(180):
                 for p in c.execute('select * from products'):
                     if rng.random()<.54:
-                        c.execute('insert into sales(sku,date,units,price) values(?,?,?,?)',(p['sku'],(date.today()-timedelta(days=i)).isoformat(),rng.randint(1,5),p['price']))
+                        demo_rows.append((p['sku'],(date.today()-timedelta(days=i)).isoformat(),rng.randint(1,5),p['price']))
+
+            conn=c.connection if DATABASE_URL else c
+            with_cursor=conn.cursor()
+            try:
+                placeholders='%s,%s,%s,%s' if DATABASE_URL else '?,?,?,?'
+                with_cursor.executemany(f'insert into sales(sku,date,units,price) values({placeholders})',demo_rows)
+            finally:
+                with_cursor.close()
 
 def auth_agent(token):
     for role in ('reader','operator'):
@@ -98,12 +130,12 @@ def permit(actor,op):
 def change(actor,op,sku,item=None,value=None):
     permit(actor,op)
     with db() as c:
-        c.execute('begin immediate')
+        if not DATABASE_URL: c.execute('begin immediate')
         if op=='create':
             check(not c.execute('select 1 from products where sku=?',(sku,)).fetchone(),'SKU already used',409)
             c.execute('insert into products(sku,name,category,price,stock) values(?,?,?,?,?)',tuple(item.model_dump().values()))
         else:
-            p=c.execute('select * from products where sku=? and active=1',(sku,)).fetchone()
+            p=c.execute('select * from products where sku=? and active=1'+(' FOR UPDATE' if DATABASE_URL else ''),(sku,)).fetchone()
             check(p,'Unknown SKU',404)
             if op=='delete': c.execute('update products set active=0 where sku=?',(sku,))
             elif op=='edit':

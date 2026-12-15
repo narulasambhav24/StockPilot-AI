@@ -134,7 +134,7 @@ def prompt(text:str=Form(),file:UploadFile|None=None,confirm:bool=Form(False),us
 @app.get('/api/{kind}')
 def data(kind:str,days:int=180,user=Depends(human)):
     if kind=='brand':
-        with db() as c:return c.execute('select url from brand').fetchone()[0]
+        with db() as c:return c.execute('select url from brand').fetchone()['url']
     if kind=='audit':permit(user,'audit')
     return read(kind,days)
 

@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: stockpilot-ai
+    runtime: docker
+    plan: free
+    healthCheckPath: /
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: ADMIN_PASSWORD
+        generateValue: true
+      - key: MANAGER_PASSWORD
+        generateValue: true
+      - key: ANALYST_PASSWORD
+        generateValue: true
+      - key: READER_KEY
+        generateValue: true
+      - key: OPERATOR_KEY
+        generateValue: true
