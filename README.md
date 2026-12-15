@@ -1,7 +1,23 @@
 # StockPilot
 An admin-only catalog, stock ledger and historical sales dashboard for a single brand. Python 3.13, FastAPI, PostgreSQL or SQLite, openpyxl, MCP Python SDK and browser JavaScript. Runs locally without a model key.
 
-## Start
+## Live demo
+
+| Service | URL |
+|---|---|
+| Admin dashboard | https://stockpilot-ai-mxt0.onrender.com/ |
+| Agent JSON base | https://stockpilot-ai-mxt0.onrender.com/api/agent/ |
+| Inventory endpoint | https://stockpilot-ai-mxt0.onrender.com/api/agent/inventory |
+| MCP (Streamable HTTP) | https://stockpilot-ai-mxt0.onrender.com/mcp/ |
+| API documentation | https://stockpilot-ai-mxt0.onrender.com/docs |
+
+Use the credentials supplied privately with the assessment. The first request may take a moment while the service wakes up.
+
+1. Sign in as **admin** to try the evaluation steps below. Sign out and use **analyst** to verify read-only access.
+2. Open **Connections** and paste the reader key. Choose **GET inventory JSON**, **List MCP tools**, then **MCP · low stock**. **Test reader restriction** should return a permission error.
+3. For an external MCP client, copy [the sample configuration](mcp-server/mcp.json) privately, replace the local URL with the hosted MCP URL above (including the trailing slash) and set the bearer key. JSON and MCP requests without credentials return HTTP 401.
+
+## Local setup
 On Windows with Python installed, double-click start.cmd. On first run it creates a virtual environment, installs dependencies and seeds a demo store. Open http://127.0.0.1:8000 in your browser. See the newly generated private .env for your login. Never publish it. Use **admin**, **manager** or **analyst** as the username with the corresponding password. Copy READER_KEY into Connections to try the agent interface.
 
 Manual setup from the repository root in PowerShell:
@@ -39,12 +55,6 @@ On Linux/macOS use .venv/bin/python instead. Initialize an empty database only o
 4. The sample contains six product names and reference prices from [Nike India](https://www.nike.com/in/men). SKUs, categories, quantities and sales are illustrative. No affiliation. Sales are generated over the 180 days ending on initialization day.
 
 ## Deployment
-Public URLs are pending. Follow the [Render and Neon deployment guide](docs/deployment.md). The Blueprint generates five credentials and detects the Render hostname. Set DATABASE_URL to your private Neon connection string. For a custom domain set PUBLIC_HOST. For local SQLite leave DATABASE_URL empty. Use one replica and one worker. Put behind HTTPS, restrict accepted hosts to the deployed domain and rate-limit login and uploads at the proxy. Forward Authorization and preserve /mcp/. Run the smoke checks above before submitting. The container generates sample data on first boot only.
-
-| Service | Public address to fill in after deployment |
-|---|---|
-| Admin | https://YOUR-HOST/ |
-| JSON | https://YOUR-HOST/api/agent/inventory |
-| MCP | https://YOUR-HOST/mcp/ |
+Follow the [Render and Neon deployment guide](docs/deployment.md). The Blueprint generates five credentials and detects the Render hostname. Set DATABASE_URL to your private Neon connection string. For a custom domain set PUBLIC_HOST. For local SQLite leave DATABASE_URL empty. Use one replica and one worker. Put behind HTTPS, restrict accepted hosts to the deployed domain and rate-limit login and uploads at the proxy. Forward Authorization and preserve /mcp/. Run the smoke checks above before submitting. The container generates sample data on first boot only.
 
 This is an assessment implementation. Sessions are in memory and reset on restart. Dedicated production identity management, account recovery, distributed storage and arbitrary natural-language requests are outside this build. Use only demo data.
